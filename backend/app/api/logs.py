@@ -34,6 +34,19 @@ async def detect_format(
     return format_detector.detect(sample_content, filename=filename)
 
 
+def decode_bytes_safely(content_bytes: bytes) -> str:
+    """
+    Robust multi-encoding decoder for file uploads:
+    Tries UTF-8 (with BOM detection), CP1252 (Windows), Latin-1, and falls back to UTF-8 with replacement.
+    """
+    for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+        try:
+            return content_bytes.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return content_bytes.decode("utf-8", errors="replace")
+
+
 @router.post("/upload", response_model=JobResponse)
 async def upload_log_file(
     file: UploadFile = File(...),
@@ -49,7 +62,7 @@ async def upload_log_file(
     """
     try:
         content_bytes = await file.read()
-        content_text = content_bytes.decode("utf-8", errors="replace")
+        content_text = decode_bytes_safely(content_bytes)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to read file: {e}")
 

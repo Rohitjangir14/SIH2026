@@ -69,3 +69,44 @@ def test_valid_credit_cards_redacted():
     masked_kw, was_masked_kw = data_cleaner.mask_sensitive_data(raw_kw)
     assert was_masked_kw is True
     assert 'cc_number="[REDACTED_CARD_NUMBER]"' in masked_kw
+
+
+def test_remove_unwanted_characters_and_ansi():
+    """Verify that ANSI terminal color codes, NULL bytes, and control characters are stripped."""
+    raw = "\x1b[31;1m[ERROR]\x1b[0m System crash\x00 occurred\x07 with bell code\t\n"
+    cleaned = data_cleaner.clean_text(raw)
+    assert "\x1b[31;1m" not in cleaned
+    assert "\x1b[0m" not in cleaned
+    assert "\x00" not in cleaned
+    assert "\x07" not in cleaned
+    assert cleaned == "[ERROR] System crash occurred with bell code"
+
+
+def test_handle_encoding_problems_bom_and_zero_width():
+    """Verify that UTF-8 BOM and hidden zero-width spaces are removed."""
+    raw = "\ufeffUser \u200bfailed \u200clogin \u200dattempt"
+    cleaned = data_cleaner.clean_text(raw)
+    assert "\ufeff" not in cleaned
+    assert "\u200b" not in cleaned
+    assert "\u200c" not in cleaned
+    assert "\u200d" not in cleaned
+    assert cleaned == "User failed login attempt"
+
+
+def test_split_multiple_log_entries_with_stack_traces():
+    """Verify that multi-line exception stack traces are properly stitched into their parent entry."""
+    from app.processing.pipeline import pipeline_runner
+    raw_log_stream = (
+        "2026-09-17 10:00:00 [ERROR] java.lang.NullPointerException: connection pool exhausted\n"
+        "    at com.enterprise.db.Pool.acquire(Pool.java:104)\n"
+        "    at com.enterprise.api.Handler.process(Handler.java:42)\n"
+        "Caused by: java.net.SocketTimeoutException: timeout\n"
+        "    ... 12 more\n"
+        "2026-09-17 10:00:05 [INFO] Health check passed"
+    )
+    records, fmt = pipeline_runner._extract_records(raw_log_stream, "regex")
+    assert len(records) == 2
+    assert "NullPointerException" in records[0]
+    assert "Pool.java:104" in records[0]
+    assert "Caused by:" in records[0]
+    assert records[1] == "2026-09-17 10:00:05 [INFO] Health check passed"

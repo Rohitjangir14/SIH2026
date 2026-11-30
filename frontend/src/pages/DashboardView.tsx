@@ -142,6 +142,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         specs: [
           'Luhn (Mod-10) checksum validation for 13-16 digit payment card numbers',
           'Protects Windows Security IDs (S-1-5-21-...) and order numbers from accidental corruption',
+          'Strips unprintable control characters, NULL bytes, ANSI terminal escapes, and UTF-8 BOM',
+          'Multi-line continuation stitching for Java/Python stack traces and exceptions',
           'Masks RFC 6750 Bearer Authorization tokens and JWT signatures to [REDACTED_JWT_TOKEN]',
           'Replaces secret passwords (password=...) with ******** hashes',
         ],

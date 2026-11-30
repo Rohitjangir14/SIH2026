@@ -74,14 +74,31 @@ class DataCleaner:
         r'(?<![A-Za-z0-9\-])(?<!S-)\b(?:(\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4})|(\d{4}[ -]\d{6}[ -]\d{5})|([3456]\d{12,18}))\b(?![A-Za-z0-9\-])'
     )
 
+    # Unwanted characters & encoding artifacts
+    ANSI_ESCAPE_PATTERN = re.compile(r'\x1b\[[0-9;]*[a-zA-Z]')
+    CONTROL_CHAR_PATTERN = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+    UNICODE_GARBAGE_PATTERN = re.compile(r'[\ufeff\u200b\u200c\u200d\u2060]')
+
     def clean_text(self, text: str) -> str:
-        """Cleans and normalizes text string."""
+        """
+        Cleans and normalizes text string:
+        1. Strips UTF-8 BOM and zero-width non-printing unicode characters (encoding issues).
+        2. Strips ANSI terminal escape sequences / color codes.
+        3. Strips unprintable ASCII control characters (including NULL bytes).
+        4. Normalizes redundant spaces and tabs to single space.
+        5. Trims leading and trailing whitespace.
+        """
         if not text:
             return ""
-        # Strip ASCII control characters except newline and tab
-        cleaned = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', text)
-        # Normalize redundant spaces
+        # 1. Strip UTF-8 BOM & zero-width non-printing unicode characters
+        cleaned = self.UNICODE_GARBAGE_PATTERN.sub('', text)
+        # 2. Strip ANSI escape sequences (e.g. \x1b[31m[ERROR]\x1b[0m)
+        cleaned = self.ANSI_ESCAPE_PATTERN.sub('', cleaned)
+        # 3. Strip ASCII control characters except newline and tab
+        cleaned = self.CONTROL_CHAR_PATTERN.sub('', cleaned)
+        # 4. Normalize redundant spaces and tabs
         cleaned = re.sub(r'[ \t]+', ' ', cleaned)
+        # 5. Trim extraneous leading and trailing whitespace
         return cleaned.strip()
 
     def pseudonymize_identifier(self, identifier: str, salt: Optional[str] = None) -> str:

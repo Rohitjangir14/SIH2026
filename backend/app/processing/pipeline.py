@@ -42,7 +42,7 @@ class ProcessingPipeline:
         - Streaming / concatenated JSON objects
         - Line-oriented formats (Syslog, Apache, Nginx, CSV, Windows, Custom)
         """
-        content_stripped = raw_content.strip()
+        content_stripped = raw_content.lstrip('\ufeff').strip()
         if not content_stripped:
             return [], detected_format
 
@@ -96,9 +96,29 @@ class ProcessingPipeline:
             if ndjson_records and len(ndjson_records) >= max(1, len(non_empty_lines) * 0.5):
                 return ndjson_records, "json"
 
-        # 2. Line-oriented splitting fallback
-        lines = [line.strip() for line in raw_content.splitlines() if line.strip()]
-        return lines, detected_format
+        # 2. Line-oriented splitting with multi-line stack trace / continuation stitching
+        records: List[str] = []
+        raw_lines = raw_content.splitlines()
+        for raw_line in raw_lines:
+            stripped = raw_line.strip()
+            if not stripped:
+                continue
+
+            # Check if this line is a continuation (indented stack trace or exception continuation)
+            is_continuation = (
+                records
+                and (
+                    raw_line.startswith((" ", "\t"))
+                    or stripped.startswith(("at ", "Caused by:", "... ", "Exception in thread", "Traceback (most recent call last):"))
+                )
+                and detected_format != "csv"  # CSV preserves exact row structure
+            )
+            if is_continuation:
+                records[-1] = f"{records[-1]}\n{stripped}"
+            else:
+                records.append(stripped)
+
+        return records, detected_format
 
     async def execute(
         self,
