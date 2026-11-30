@@ -1,0 +1,2 @@
+{"timestamp":"2026-01-15T10:03:21-05:00","level":"warning","message":"Login rejected for demo-operator@example.test from 203.0.113.19","service":"demo-auth"}
+{"timestamp":"2026-01-15T10:04:08-05:00","level":"error","message":"Request rejected. Bearer DEMO_FIXTURE_TOKEN_FOR_TESTING_ONLY","service":"demo-auth"}

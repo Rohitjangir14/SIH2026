@@ -11,6 +11,17 @@
 
 ---
 
+## Try the redaction demo
+
+![Log Explorer showing two normalized JSON records with their email and bearer token redacted](docs/demo/log-explorer.png)
+
+1. Start the backend and frontend using the [quickstart](#quickstart-guide).
+2. In **Log Ingestion Studio**, choose **Batch File Upload** and open the [synthetic auth log](docs/demo/synthetic-auth.jsonl).
+3. Leave parser selection on auto-detect, enter **portfolio-demo** as the source, and choose **Start Ingestion Pipeline**.
+4. Open **Inspect in Log Explorer**. The two records should show JSON as their format and **WARNING** and **ERROR** as their severities. The timestamps move from UTC−05:00 to UTC. The email and bearer token become redaction markers.
+
+The demo uses two synthetic records. The local demo viewer can see the normalized records. Raw records require an analyst or administrator.
+
 ## Problem Statement
 
 Modern enterprise infrastructures are deeply heterogeneous:
@@ -179,17 +190,18 @@ $$ \text{Average Batch Latency} = \frac{\sum \text{Processing Duration (ms)}}{\t
 ### Prerequisites
 - Python 3.10+
 - Node.js 18+ and npm
+- A Python virtual environment is recommended. Create it with \`python -m venv .venv\` and activate it first.
 
 ### 1. Backend Setup
 ```bash
 # In project root:
-.\venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.txt
 
 # Seed sample datasets into the local database:
-.\venv\Scripts\python.exe backend/seed_data.py
+python backend/seed_data.py
 
 # Run the backend API:
-.\venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
 ```
 - Swagger API Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 - API Gateway: [http://127.0.0.1:8000/api/v1](http://127.0.0.1:8000/api/v1)
@@ -197,7 +209,7 @@ $$ \text{Average Batch Latency} = \frac{\sum \text{Processing Duration (ms)}}{\t
 ### 2. Frontend Setup
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 - Frontend UI: [http://localhost:5173](http://localhost:5173)
@@ -206,9 +218,9 @@ npm run dev
 
 ## Automated Test Suite
 
-Run the full pytest suite (22 unit & integration tests):
+Run the full suite of 43 backend tests.
 ```bash
-.\venv\Scripts\pytest.exe -v
+python -m pytest -q
 ```
 Tests cover:
 - All parsers (JSON, Syslog, Apache, Nginx, Windows, CSV, Regex)

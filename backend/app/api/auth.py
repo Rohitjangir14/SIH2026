@@ -3,6 +3,7 @@ from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import (
@@ -31,8 +32,8 @@ async def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
         # Demo mode when REQUIRE_AUTH is false: unauthenticated caller gets limited viewer context
-        result = await db.execute(select(User).filter(User.username == "demo_viewer"))
-        user = result.scalars().first()
+        viewer_query = select(User).where(User.username == "demo_viewer")
+        user = (await db.execute(viewer_query)).scalar_one_or_none()
         if not user:
             user = User(
                 id=str(uuid.uuid4()),
@@ -42,8 +43,14 @@ async def get_current_user(
                 role=UserRole.VIEWER.value,
             )
             db.add(user)
-            await db.commit()
-            await db.refresh(user)
+            try:
+                await db.commit()
+            except IntegrityError:
+                # A parallel first request may have provisioned the same viewer.
+                await db.rollback()
+                user = (await db.execute(viewer_query)).scalar_one_or_none()
+                if user is None:
+                    raise
         return user
 
     payload = decode_access_token(token)
