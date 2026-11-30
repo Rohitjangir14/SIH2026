@@ -1,11 +1,9 @@
 # ULPF — Universal Log Pre-processing Framework
 
-[![CI Tests](https://img.shields.io/badge/tests-22%20passed-emerald)](https://github.com)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg?logo=react)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178C6.svg?logo=typescript)](https://www.typescriptlang.org)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-38B2AC.svg?logo=tailwind-css)](https://tailwindcss.com)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > **One-Line Pitch:** A plug-and-play platform that ingests logs from heterogeneous sources (Linux, Apache, Nginx, Windows, AWS CloudWatch, CSV, Custom Apps), automatically detects their format, parses and cleans them, masks sensitive credentials, normalizes them into a unified **Universal Log Schema**, and makes them instantly ready for analytics, monitoring, and security pipelines.
 
